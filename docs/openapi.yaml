@@ -4,7 +4,7 @@ info:
   version: 1.0.0
 
 paths:
-  /api/login:
+  /api/v1/login:
     post:
       summary: Login dan dapatkan token
       requestBody:
@@ -41,7 +41,7 @@ paths:
                   message:
                     type: string
 
-  /api/products:
+  /api/v1/products:
     get:
       summary: Ambil daftar produk
       description: Daftar produk dengan pagination, filter, dan pengurutan.
@@ -169,7 +169,7 @@ paths:
         "429":
           description: Jumlah permintaan melebihi batas.
 
-  /api/transactions:
+  /api/v1/transactions:
     post:
       summary: Buat transaksi baru
       security:
