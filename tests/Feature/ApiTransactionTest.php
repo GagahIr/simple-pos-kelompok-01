@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -82,5 +83,35 @@ class ApiTransactionTest extends TestCase
         $this->getJson("/api/transactions/{$transaction->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $transaction->id);
+    }
+
+    public function test_expired_token_is_unauthorized(): void
+    {
+        $user = User::factory()->create();
+
+        // 1. Buat token dengan masa berlaku 24 jam (expires_at)
+        $token = $user->createToken(
+            'mobile-kasir',
+            ['products:read'],
+            now()->addDay()
+        );
+
+        // 2. Gunakan Sanctum::actingAs sesuai instruksi jobsheet
+        Sanctum::actingAs($user, ['products:read']);
+        $user->withAccessToken($token->accessToken);
+
+        // 3. Majukan waktu sistem 25 jam ke depan menggunakan Carbon::setTestNow()
+        Carbon::setTestNow(now()->addHours(25));
+
+        // Reset user di guard memory agar Sanctum memvalidasi expires_at pada Bearer token
+        auth('sanctum')->forgetUser();
+
+        // 4. Kirim request dengan token dan pastikan hasilnya 401 Unauthorized
+        $this->withToken($token->plainTextToken)
+            ->getJson('/api/products')
+            ->assertUnauthorized(); // 401
+
+        // 5. Kembalikan waktu sistem ke kondisi normal
+        Carbon::setTestNow();
     }
 }
